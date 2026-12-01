@@ -1,18 +1,18 @@
-# Cabane 0.6.277, released from 6bc0cd5730ea45acb70d4bda590d27b7b8eece03. Cabane's images below are this
+# Cabane 0.6.298, released from 67300f60fdfdd58a472df05fbd1a5c5f32db3eb8. Cabane's images below are this
 # release; `docker compose up -d` here pulls them. To upgrade, put the next
 # release's files over these and run `docker compose pull` and `docker compose up -d`.
-# RUNNER_IMAGE in .env names an image of your own, built on this release's
-# runner image, in its place (README: Adding tools for agents).
+# COMPANION_IMAGE in .env names an image of your own, built on this release's
+# Companion image, in its place (README: Adding tools for agents).
 # Each agent turn in a container of its own, over compose.yaml:
 #
 #   docker compose -f compose.yaml -f compose.turns.yaml up -d
 #
-# The built-in runner starts a container for every turn and removes it when the
+# The built-in Companion starts a container for every turn and removes it when the
 # turn ends, so two agents can't read each other's files or reach each other,
 # and a turn can't reach this machine, Postgres or a private network. To do
 # that it needs Docker's socket, which is control of this machine; the turns'
 # containers never get it. Each turn's network leads only to the egress proxy,
-# run from the companion's image: the network's gateway to the internet, which
+# run from the Companion image: the network's gateway to the internet, which
 # refuses this machine and every private address on packets
 # (./egress-gateway.sh), and a Squid (./egress.conf) that keeps secrets with
 # addresses, connections' keys, and the model credentials and GitHub token in
@@ -23,7 +23,7 @@
 
 services:
   companion:
-    # The socket's group, so the runner (not root) can use it:
+    # The socket's group, so the Companion (not root) can use it:
     # `stat -c %g /var/run/docker.sock`, or with DOCKER_SOCKET set, the README's line.
     group_add:
       - '${DOCKER_GID:?set DOCKER_GID to the group of the Docker socket: stat -c %g /var/run/docker.sock, or with DOCKER_SOCKET set the line in the README (Each turn in a container of its own)}'
@@ -32,17 +32,17 @@ services:
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
     environment:
       # This machine's own addresses, which no turn may reach through the egress
-      # proxy, beside those the runner finds itself. Its own variable, never in
-      # CABANE_RUNNER, so the runner checks it exactly as written. README: "On a
+      # proxy, beside those the Companion finds itself. Its own variable, never in
+      # CABANE_TURNS, so the Companion checks it exactly as written. README: "On a
       # Docker without root".
       MACHINE_ADDRESSES: ${MACHINE_ADDRESSES:-}
-      # The executor and its settings (the companion's README: runner.executor).
+      # The executor and its settings (the Companion's README: turns.executor).
       # A turn's container runs this same image: built by compose under this name
-      # here, and in a release's files RUNNER_IMAGE, or the release's companion
+      # here, and in a release's files COMPANION_IMAGE, or the release's companion
       # image when that is unset.
-      CABANE_RUNNER: >-
+      CABANE_TURNS: >-
         {"executor":"docker","docker":{
-        "image":"${RUNNER_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.277}",
+        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.298}",
         "egress":"${COMPOSE_PROJECT_NAME:-cabane}-egress-1",
         "network":"${TURN_NETWORK:-closed}",
         "memoryMb":"${TURN_MEMORY_MB:-4096}",
@@ -65,7 +65,7 @@ services:
     # route helper it asks and the swap service it calls (./egress.sh,
     # ./egress.conf). Always the same image as the companion, which writes the
     # table the swap service reads.
-    image: ${RUNNER_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.277}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.298}
     restart: unless-stopped
     mem_limit: ${EGRESS_MEMORY_LIMIT:-0}
     user: proxy
@@ -100,7 +100,7 @@ services:
       - egress_spool:/var/spool/squid
     # Beside the app, which turns reach through it by its name, and the internet.
     networks:
-      - runner
+      - companion
 
 configs:
   egress:
@@ -108,12 +108,12 @@ configs:
   egress_rules:
     content: |
       # The companion writes cabane.conf beside this when it starts.
-      # The app's pages-only name (compose.yaml, RUNNER_PAGES_BASE_URL), so a
+      # The app's pages-only name (compose.yaml, COMPANION_PAGES_BASE_URL), so a
       # turn's browser loads the pages it is handed. Allowed by name and port,
       # ahead of the refused addresses, as the companion allows the app itself.
-      acl cabane_runner_pages dstdomain cabane-pages
-      acl cabane_runner_pages_port port 8788
-      http_access allow cabane_runner_pages cabane_runner_pages_port
+      acl cabane_companion_pages dstdomain cabane-pages
+      acl cabane_companion_pages_port port 8788
+      http_access allow cabane_companion_pages cabane_companion_pages_port
 
 volumes:
   egress_log:

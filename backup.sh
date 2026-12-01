@@ -1,6 +1,6 @@
 #!/bin/sh
 # Back up this Cabane into one file: the database, the files, the secrets the
-# app made on its first start, and the built-in runner's home (its pairing, its
+# app made on its first start, and the built-in Companion's home (its pairing, its
 # model logins and the agents' working folders), with `.env` if there is one.
 #
 #   sh backup.sh [file]        from the folder holding compose.yaml

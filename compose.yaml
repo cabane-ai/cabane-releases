@@ -1,8 +1,8 @@
-# Cabane 0.6.277, released from 6bc0cd5730ea45acb70d4bda590d27b7b8eece03. Cabane's images below are this
+# Cabane 0.6.298, released from 67300f60fdfdd58a472df05fbd1a5c5f32db3eb8. Cabane's images below are this
 # release; `docker compose up -d` here pulls them. To upgrade, put the next
 # release's files over these and run `docker compose pull` and `docker compose up -d`.
-# RUNNER_IMAGE in .env names an image of your own, built on this release's
-# runner image, in its place (README: Adding tools for agents).
+# COMPANION_IMAGE in .env names an image of your own, built on this release's
+# Companion image, in its place (README: Adding tools for agents).
 # Cabane: `docker compose up` from this directory, nothing to
 # prepare first. Open the app at $PUBLIC_BASE_URL (default http://localhost:8788).
 #
@@ -11,15 +11,15 @@
 # below comes up and gets their certificates itself. Unset, there is no edge.
 #
 # Three containers and four named volumes: the app (Cabane's server image, the
-# one every Cabane runs, ours included), Postgres, and the built-in runner
+# one every Cabane runs, ours included), Postgres, and the built-in Companion
 # (Cabane's companion image, where agents run). File bytes live on the `storage`
 # volume, the database on `db`, the secrets the app makes on its first start on
-# `secrets`, and the runner's pairing, model logins and working folders on
+# `secrets`, and the Companion's pairing, model logins and working folders on
 # `companion_home`, so nothing is lost on restart. `.env` is optional: copy
 # .env.example to change a default.
 #
-# Three networks keep the runner away from the database: Postgres is on `data`,
-# which only the app joins; the runner is on `runner`, which only the app
+# Three networks keep the Companion away from the database: Postgres is on `data`,
+# which only the app joins; the Companion is on `companion`, which only the app
 # joins with it; the app and the edge share `default`. An agent's shell can
 # reach the app and the internet, and has no route to Postgres.
 
@@ -47,7 +47,7 @@ services:
       retries: 20
 
   app:
-    image: ghcr.io/cabane-ai/cabane:0.6.277
+    image: ghcr.io/cabane-ai/cabane:0.6.298
     restart: unless-stopped
     mem_limit: ${APP_MEMORY_LIMIT:-0}
     depends_on:
@@ -62,6 +62,7 @@ services:
       # Where the app keeps the signing secret and the credential key it makes
       # on its first start. A value set below instead wins.
       CABANE_SECRETS_DIR: /data/secrets
+      CABANE_SETUP_DIR: /data/setup
       # The browser-facing origin. Must match what you type in the address bar,
       # scheme included: over http the session cookie isn't Secure, so signing
       # in works on plain http://localhost. With CABANE_DOMAIN set it is
@@ -71,13 +72,13 @@ services:
       # session of whoever opens it. Blank on localhost, where pages share the
       # app's origin (README: the trade for "no cloud").
       CONTENT_BASE_URL: ${CABANE_PAGES_DOMAIN:+https://}${CABANE_PAGES_DOMAIN:-}
-      # The app's two names on the `runner` network: the one the runner calls
+      # The app's two names on the `companion` network: the one the Companion calls
       # it at, and `cabane-pages`, which serves pages only. An agent in the
-      # runner that asks at the first for a page's address is handed one at the
+      # Companion that asks at the first for a page's address is handed one at the
       # second, which its browser loads; a browser won't load plain http from a
       # host named `app`. Not a setting: they are this file's names.
-      RUNNER_BASE_URL: http://app:8788
-      RUNNER_PAGES_BASE_URL: http://cabane-pages:8788
+      COMPANION_BASE_URL: http://app:8788
+      COMPANION_PAGES_BASE_URL: http://cabane-pages:8788
       # Optional: blank, the app uses the ones it made (see .env.example).
       VISION_URL_SIGNING_SECRET: ${VISION_URL_SIGNING_SECRET:-}
       CABANE_SIGNING_SECRET_PREVIOUS: ${CABANE_SIGNING_SECRET_PREVIOUS:-}
@@ -90,6 +91,12 @@ services:
       # Who may sign up: blank or `invite`, by invitation; `open`, anyone (README:
       # Opening sign-up).
       SIGNUP_MODE: ${SIGNUP_MODE:-}
+      # Who may create a workspace: blank, every account; else a comma-separated
+      # list of account email addresses (README: Limiting who creates workspaces).
+      WORKSPACE_CREATORS: ${WORKSPACE_CREATORS:-}
+      # Docs in search results: blank, kept out; `true`, each guide page may be
+      # indexed (README: Letting search engines index the docs).
+      DOCS_INDEXABLE: ${DOCS_INDEXABLE:-}
       # Email: blank, nothing is sent and links go to the app's log. With a
       # Resend key, EMAIL_FROM is required (README: Adding email).
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -114,15 +121,18 @@ services:
     volumes:
       - storage:/data/storage
       - secrets:/data/secrets
+      # Shared with the built-in Companion alone: while the instance has no account, the app keeps a
+      # one-time secret here that lets its own Companion pair itself with the first account.
+      - setup:/data/setup
     networks:
       default:
       data:
-      runner:
-        # Pages only, on this network only (RUNNER_PAGES_BASE_URL above).
+      companion:
+        # Pages only, on this network only (COMPANION_PAGES_BASE_URL above).
         aliases:
           - cabane-pages
     healthcheck:
-      # Serving: migrations are done. The runner waits for this before pairing.
+      # Serving: migrations are done. The Companion waits for this before pairing.
       test:
         [
           'CMD',
@@ -134,33 +144,38 @@ services:
       timeout: 3s
       retries: 60
 
-  # The built-in runner: a companion, the same image anyone runs on their own
-  # machine (README: "Give your agents somewhere to run"). It pairs the ordinary
-  # way: its log prints a code, and you confirm it in the app once. Every agent
-  # placed on it shares this container and one model login. Set
-  # BUILT_IN_RUNNER=0 to leave it out; the instance doesn't need it, and agents
-  # can run on companions paired from other machines instead.
+  # The built-in Companion: the same image anyone runs on their own
+  # machine (README: "A Companion in Docker on another machine"). On a new
+  # instance it pairs itself with the first account as that account is created
+  # (README: "Quick start"). Added to an instance that already has an account,
+  # it pairs the ordinary way: its log prints a code, and you confirm it in the
+  # app once. Every agent placed on it shares this container and one model
+  # login. Set BUILT_IN_COMPANION=0 to leave it out; the instance doesn't need it,
+  # and agents can run on Companions paired from other machines instead.
   companion:
-    image: ${RUNNER_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.277}
-    scale: ${BUILT_IN_RUNNER:-1}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.298}
+    scale: ${BUILT_IN_COMPANION:-1}
     restart: unless-stopped
-    # The limit is the whole runner's, every turn in it together (README: What
-    # the built-in runner doesn't promise).
+    # The limit is the whole Companion's, every turn in it together (README: What
+    # the built-in Companion doesn't promise).
     mem_limit: ${COMPANION_MEMORY_LIMIT:-0}
     # The device's name in the app.
-    hostname: cabane-runner
+    hostname: cabane-companion
     depends_on:
       app:
         condition: service_healthy
     environment:
-      # The app by its name on the `runner` network. There is no certificate
+      # The app by its name on the `companion` network. There is no certificate
       # there, so plain http to that one name is allowed, and to nothing else.
       CABANE_BASE_URL: http://app:8788
       CABANE_ALLOW_PLAIN_HTTP_HOST: app
+      CABANE_SETUP_SECRET_FILE: /cabane-setup/companion-secret
     volumes:
       - companion_home:/home/node
+      # The app's setup secret, read-only: how this Companion shows it is the instance's own.
+      - setup:/cabane-setup:ro
     networks:
-      - runner
+      - companion
 
   # The edge, on a domain: a stock Caddy that gets a certificate for each
   # hostname and hands both to the app, which tells them apart by Host. It has
@@ -212,13 +227,14 @@ networks:
   # Postgres and the app. Internal: Postgres has no route out either.
   data:
     internal: true
-  # The app and the built-in runner.
-  runner:
+  # The app and the built-in Companion.
+  companion:
 
 volumes:
   db:
   storage:
   secrets:
+  setup:
   companion_home:
   edge_data:
   edge_config:
