@@ -1,8 +1,8 @@
-# Cabane 0.6.298, released from 67300f60fdfdd58a472df05fbd1a5c5f32db3eb8. Cabane's images below are this
-# release; `docker compose up -d` here pulls them. To upgrade, put the next
-# release's files over these and run `docker compose pull` and `docker compose up -d`.
+# Cabane 0.6.303, released from 58a95a217102791dd6fa12adb203b8682049d577. Cabane's images below are this
+# release; `docker compose up -d` here pulls them. For the upgrade steps, see
+# https://cabane.ai/docs/upgrade-back-up-and-restore#upgrade
 # COMPANION_IMAGE in .env names an image of your own, built on this release's
-# Companion image, in its place (README: Adding tools for agents).
+# Companion image, in its place (https://cabane.ai/docs/decide-what-agents-can-reach#tools-for-agents).
 # Cabane: `docker compose up` from this directory, nothing to
 # prepare first. Open the app at $PUBLIC_BASE_URL (default http://localhost:8788).
 #
@@ -47,7 +47,7 @@ services:
       retries: 20
 
   app:
-    image: ghcr.io/cabane-ai/cabane:0.6.298
+    image: ghcr.io/cabane-ai/cabane:0.6.303
     restart: unless-stopped
     mem_limit: ${APP_MEMORY_LIMIT:-0}
     depends_on:
@@ -70,7 +70,8 @@ services:
       PUBLIC_BASE_URL: ${CABANE_DOMAIN:+https://}${CABANE_DOMAIN:-${PUBLIC_BASE_URL:-http://localhost:8788}}
       # Where rendered pages live: their own origin, so a page can't read the
       # session of whoever opens it. Blank on localhost, where pages share the
-      # app's origin (README: the trade for "no cloud").
+      # app's origin
+      # (https://cabane.ai/docs/open-cabane-to-a-team#1-point-two-hostnames-at-the-server).
       CONTENT_BASE_URL: ${CABANE_PAGES_DOMAIN:+https://}${CABANE_PAGES_DOMAIN:-}
       # The app's two names on the `companion` network: the one the Companion calls
       # it at, and `cabane-pages`, which serves pages only. An agent in the
@@ -83,22 +84,24 @@ services:
       VISION_URL_SIGNING_SECRET: ${VISION_URL_SIGNING_SECRET:-}
       CABANE_SIGNING_SECRET_PREVIOUS: ${CABANE_SIGNING_SECRET_PREVIOUS:-}
       CABANE_CREDENTIAL_KEY: ${CABANE_CREDENTIAL_KEY:-}
-      # Telemetry: off while the endpoint is empty (see .env.example and TRUST.md).
+      # Telemetry: off while the endpoint is empty (https://cabane.ai/docs/telemetry).
       CABANE_TELEMETRY_ENDPOINT: ${CABANE_TELEMETRY_ENDPOINT:-}
       CABANE_TELEMETRY_TOKEN: ${CABANE_TELEMETRY_TOKEN:-}
       CABANE_TELEMETRY_LEVEL: ${CABANE_TELEMETRY_LEVEL:-safe}
       CABANE_TELEMETRY_INSTALL_ID: ${CABANE_TELEMETRY_INSTALL_ID:-}
-      # Who may sign up: blank or `invite`, by invitation; `open`, anyone (README:
-      # Opening sign-up).
+      # Who may sign up: blank or `invite`, by invitation; `open`, anyone
+      # (https://cabane.ai/docs/open-cabane-to-a-team#3-decide-who-can-sign-up).
       SIGNUP_MODE: ${SIGNUP_MODE:-}
       # Who may create a workspace: blank, every account; else a comma-separated
-      # list of account email addresses (README: Limiting who creates workspaces).
+      # list of account email addresses
+      # (https://cabane.ai/docs/open-cabane-to-a-team#3-decide-who-can-sign-up).
       WORKSPACE_CREATORS: ${WORKSPACE_CREATORS:-}
       # Docs in search results: blank, kept out; `true`, each guide page may be
-      # indexed (README: Letting search engines index the docs).
+      # indexed (https://cabane.ai/docs/open-cabane-to-a-team#search-engines-and-the-docs).
       DOCS_INDEXABLE: ${DOCS_INDEXABLE:-}
       # Email: blank, nothing is sent and links go to the app's log. With a
-      # Resend key, EMAIL_FROM is required (README: Adding email).
+      # Resend key, EMAIL_FROM is required
+      # (https://cabane.ai/docs/open-cabane-to-a-team#4-turn-on-email).
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
@@ -145,19 +148,19 @@ services:
       retries: 60
 
   # The built-in Companion: the same image anyone runs on their own
-  # machine (README: "A Companion in Docker on another machine"). On a new
+  # machine (https://cabane.ai/docs/run-agents-on-another-computer#in-docker-on-a-server). On a new
   # instance it pairs itself with the first account as that account is created
-  # (README: "Quick start"). Added to an instance that already has an account,
-  # it pairs the ordinary way: its log prints a code, and you confirm it in the
-  # app once. Every agent placed on it shares this container and one model
+  # (https://cabane.ai/docs/install-cabane#first-start).
+  # On an instance with an account, its log prints a pairing code to confirm in
+  # Cabane. Every agent placed on it shares this container and one model
   # login. Set BUILT_IN_COMPANION=0 to leave it out; the instance doesn't need it,
   # and agents can run on Companions paired from other machines instead.
   companion:
-    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.298}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.303}
     scale: ${BUILT_IN_COMPANION:-1}
     restart: unless-stopped
-    # The limit is the whole Companion's, every turn in it together (README: What
-    # the built-in Companion doesn't promise).
+    # The limit is the whole Companion's, every turn in it together
+    # (https://cabane.ai/docs/decide-what-agents-can-reach#memory).
     mem_limit: ${COMPANION_MEMORY_LIMIT:-0}
     # The device's name in the app.
     hostname: cabane-companion

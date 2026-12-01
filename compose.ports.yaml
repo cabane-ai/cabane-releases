@@ -1,4 +1,4 @@
-# Cabane 0.6.298, released from 67300f60fdfdd58a472df05fbd1a5c5f32db3eb8.
+# Cabane 0.6.303, released from 58a95a217102791dd6fa12adb203b8682049d577.
 # Ports a person can open on each turn's container, over compose.turns.yaml or
 # compose.companion.yaml, with TURN_PORTS set in .env to a range of them:
 #
@@ -9,8 +9,8 @@
 # and its relay passes a connection to a port on to the turn container that
 # owns it. Each conversation and agent gets three of them. Whoever can reach
 # that address on one can open what an agent serves there: Cabane doesn't check
-# who. Set the address in .env, not here: an upgrade replaces this file. README:
-# "Ports a person can open".
+# who. Set the address in .env, not here: an upgrade replaces this file
+# (https://cabane.ai/docs/run-agents-in-isolation#ports-a-person-can-open).
 
 services:
   egress:

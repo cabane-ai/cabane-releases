@@ -1,8 +1,8 @@
-# Cabane 0.6.298, released from 67300f60fdfdd58a472df05fbd1a5c5f32db3eb8. Cabane's images below are this
-# release; `docker compose up -d` here pulls them. To upgrade, put the next
-# release's files over these and run `docker compose pull` and `docker compose up -d`.
+# Cabane 0.6.303, released from 58a95a217102791dd6fa12adb203b8682049d577. Cabane's images below are this
+# release; `docker compose up -d` here pulls them. For the upgrade steps, see
+# https://cabane.ai/docs/upgrade-back-up-and-restore#upgrade
 # COMPANION_IMAGE in .env names an image of your own, built on this release's
-# Companion image, in its place (README: Adding tools for agents).
+# Companion image, in its place (https://cabane.ai/docs/decide-what-agents-can-reach#tools-for-agents).
 # Each agent turn in a container of its own, over compose.yaml:
 #
 #   docker compose -f compose.yaml -f compose.turns.yaml up -d
@@ -16,33 +16,34 @@
 # refuses this machine and every private address on packets
 # (./egress-gateway.sh), and a Squid (./egress.conf) that keeps secrets with
 # addresses, connections' keys, and the model credentials and GitHub token in
-# secrets.json out of every turn. README:
-# "Each turn in a container of its own".
+# secrets.json out of every turn (https://cabane.ai/docs/run-agents-in-isolation#what-a-turn-holds).
 #
 # Without this file nothing in the instance changes.
 
 services:
   companion:
     # The socket's group, so the Companion (not root) can use it:
-    # `stat -c %g /var/run/docker.sock`, or with DOCKER_SOCKET set, the README's line.
+    # `stat -c %g /var/run/docker.sock`, or with DOCKER_SOCKET set, read the group inside a container
+    # (https://cabane.ai/docs/run-agents-in-isolation#docker-without-root).
     group_add:
-      - '${DOCKER_GID:?set DOCKER_GID to the group of the Docker socket: stat -c %g /var/run/docker.sock, or with DOCKER_SOCKET set the line in the README (Each turn in a container of its own)}'
+      - '${DOCKER_GID:?set DOCKER_GID to the group of the Docker socket: stat -c %g /var/run/docker.sock, or with DOCKER_SOCKET set the line at https://cabane.ai/docs/run-agents-in-isolation#docker-without-root}'
     volumes:
       # DOCKER_SOCKET: the socket's place on this machine, for a Docker without root.
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
     environment:
       # This machine's own addresses, which no turn may reach through the egress
       # proxy, beside those the Companion finds itself. Its own variable, never in
-      # CABANE_TURNS, so the Companion checks it exactly as written. README: "On a
-      # Docker without root".
+      # CABANE_TURNS, so the Companion checks it exactly as written
+      # (https://cabane.ai/docs/run-agents-in-isolation#docker-without-root).
       MACHINE_ADDRESSES: ${MACHINE_ADDRESSES:-}
-      # The executor and its settings (the Companion's README: turns.executor).
+      # The executor and its settings
+      # (https://cabane.ai/docs/settings-reference#a-container-for-each-turn).
       # A turn's container runs this same image: built by compose under this name
       # here, and in a release's files COMPANION_IMAGE, or the release's companion
       # image when that is unset.
       CABANE_TURNS: >-
         {"executor":"docker","docker":{
-        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.298}",
+        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.303}",
         "egress":"${COMPOSE_PROJECT_NAME:-cabane}-egress-1",
         "network":"${TURN_NETWORK:-closed}",
         "memoryMb":"${TURN_MEMORY_MB:-4096}",
@@ -65,7 +66,7 @@ services:
     # route helper it asks and the swap service it calls (./egress.sh,
     # ./egress.conf). Always the same image as the companion, which writes the
     # table the swap service reads.
-    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.298}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.303}
     restart: unless-stopped
     mem_limit: ${EGRESS_MEMORY_LIMIT:-0}
     user: proxy
