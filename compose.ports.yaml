@@ -1,4 +1,4 @@
-# Cabane 0.6.303, released from 58a95a217102791dd6fa12adb203b8682049d577.
+# Cabane 0.6.308, released from 307684f5244cc0fc9a5261b5e55329a9a8c2664a.
 # Ports a person can open on each turn's container, over compose.turns.yaml or
 # compose.companion.yaml, with TURN_PORTS set in .env to a range of them:
 #

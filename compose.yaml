@@ -1,4 +1,4 @@
-# Cabane 0.6.303, released from 58a95a217102791dd6fa12adb203b8682049d577. Cabane's images below are this
+# Cabane 0.6.308, released from 307684f5244cc0fc9a5261b5e55329a9a8c2664a. Cabane's images below are this
 # release; `docker compose up -d` here pulls them. For the upgrade steps, see
 # https://cabane.ai/docs/upgrade-back-up-and-restore#upgrade
 # COMPANION_IMAGE in .env names an image of your own, built on this release's
@@ -47,7 +47,7 @@ services:
       retries: 20
 
   app:
-    image: ghcr.io/cabane-ai/cabane:0.6.303
+    image: ghcr.io/cabane-ai/cabane:0.6.308
     restart: unless-stopped
     mem_limit: ${APP_MEMORY_LIMIT:-0}
     depends_on:
@@ -156,7 +156,7 @@ services:
   # login. Set BUILT_IN_COMPANION=0 to leave it out; the instance doesn't need it,
   # and agents can run on Companions paired from other machines instead.
   companion:
-    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.303}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.308}
     scale: ${BUILT_IN_COMPANION:-1}
     restart: unless-stopped
     # The limit is the whole Companion's, every turn in it together

@@ -1,4 +1,4 @@
-# Cabane 0.6.303, released from 58a95a217102791dd6fa12adb203b8682049d577. Cabane's images below are this
+# Cabane 0.6.308, released from 307684f5244cc0fc9a5261b5e55329a9a8c2664a. Cabane's images below are this
 # release; `docker compose up -d` here pulls them. For the upgrade steps, see
 # https://cabane.ai/docs/upgrade-back-up-and-restore#upgrade
 # COMPANION_IMAGE in .env names an image of your own, built on this release's
@@ -43,7 +43,7 @@ services:
       # image when that is unset.
       CABANE_TURNS: >-
         {"executor":"docker","docker":{
-        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.303}",
+        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.308}",
         "egress":"${COMPOSE_PROJECT_NAME:-cabane}-egress-1",
         "network":"${TURN_NETWORK:-closed}",
         "memoryMb":"${TURN_MEMORY_MB:-4096}",
@@ -55,7 +55,7 @@ services:
         "homeRebuildable":"${HOME_REBUILDABLE:-}",
         "ports":"${TURN_PORTS:-}",
         "portsHost":"${TURN_PORTS_HOST:-}",
-        "portsIdleMinutes":"${TURN_PORTS_IDLE_MINUTES:-30}",
+        "idleMinutes":"${TURN_IDLE_MINUTES:-30}",
         "cgroupParent":"${TURN_CGROUP_PARENT:-}"}}
     depends_on:
       egress:
@@ -66,7 +66,7 @@ services:
     # route helper it asks and the swap service it calls (./egress.sh,
     # ./egress.conf). Always the same image as the companion, which writes the
     # table the swap service reads.
-    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.303}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.308}
     restart: unless-stopped
     mem_limit: ${EGRESS_MEMORY_LIMIT:-0}
     user: proxy
