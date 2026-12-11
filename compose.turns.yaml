@@ -1,4 +1,4 @@
-# Cabane 0.6.318, released from 4899957211a50e75fc2e69f258fc040051987c9a. Cabane's images below are this
+# Cabane 0.6.321, released from 58e983ac5a21e567a4b20b3938df996288013ff7. Cabane's images below are this
 # release; `docker compose up -d` here pulls them. For the upgrade steps, see
 # https://cabane.ai/docs/upgrade-back-up-and-restore#upgrade
 # COMPANION_IMAGE in .env names an image of your own, built on this release's
@@ -43,7 +43,7 @@ services:
       # image when that is unset.
       CABANE_TURNS: >-
         {"executor":"docker","docker":{
-        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.318}",
+        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.321}",
         "egress":"${COMPOSE_PROJECT_NAME:-cabane}-egress-1",
         "network":"${TURN_NETWORK:-closed}",
         "memoryMb":"${TURN_MEMORY_MB:-4096}",
@@ -66,7 +66,7 @@ services:
     # route helper it asks and the swap service it calls (./egress.sh,
     # ./egress.conf). Always the same image as the companion, which writes the
     # table the swap service reads.
-    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.318}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.321}
     restart: unless-stopped
     mem_limit: ${EGRESS_MEMORY_LIMIT:-0}
     # At most five log files of 10 MB, as compose.yaml's services keep. The

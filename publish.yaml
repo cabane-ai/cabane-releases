@@ -5,8 +5,10 @@
 services:
   app:
     ports:
-      # host:container — change the host side to publish on a different port.
-      - '${PORT:-8788}:8788'
+      # address:host:container. PORT_BIND is the address of this machine the
+      # port is published on (default 127.0.0.1, this machine only), PORT the
+      # port. Set both in .env, not here: an upgrade replaces this file.
+      - '${PORT_BIND:-127.0.0.1}:${PORT:-8788}:8788'
   app-on-domain-and-pages-domain:
     # Reached only through the edge, on the compose network.
     expose:

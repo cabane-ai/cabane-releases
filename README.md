@@ -21,7 +21,6 @@ Open the link the script prints and create your account. [Quick start](https://c
 ## Guides
 
 - [Install Cabane](https://cabane.ai/docs/install-cabane) — the release folder, starting and stopping, or using another port.
-- [Reach Cabane from anywhere](https://cabane.ai/docs/reach-cabane-from-anywhere) — open your workspace from your phone or laptop.
 - [Open Cabane to a team](https://cabane.ai/docs/open-cabane-to-a-team) — set up a domain, sign-up and email.
 - [Run agents on another computer](https://cabane.ai/docs/run-agents-on-another-computer) — add a device where agents can work.
 - [Run agents in isolation](https://cabane.ai/docs/run-agents-in-isolation) — give each turn its own container.
