@@ -1,9 +1,10 @@
 #!/bin/sh
-# Back up, check and restore this Cabane, one part at a time: the database, the files, the
-# keys, the settings (`.env`) and the included Companion's home.
+# Back up, check and restore this Cabane, one part at a time: the database, the keys, the
+# settings (`.env`), the included Companion's configuration and, only when named, the files.
 #
-#   sh backup.sh                                  back up every part, with Cabane running
-#   sh backup.sh backup [part] [--to <folder>]    parts: database files keys settings companion
+#   sh backup.sh                                  back up the database, keys, settings and Companion
+#   sh backup.sh backup [part] [--to <folder>]    parts: database keys settings companion
+#   sh backup.sh backup files --to <folder>       back up file contents to a folder on another disk
 #   sh backup.sh check [<backup>]                 read this server, or one backup
 #   sh backup.sh restore <backup> [part]          put back one part, or all of them in order
 #   sh backup.sh switch <database>                use a database a restore loaded or set aside
@@ -17,7 +18,7 @@ umask 077
 say() { echo "$*" >&2; }
 
 usage() {
-  sed -n '5,10s/^# *//p' "$0" >&2
+  sed -n '5,11s/^# *//p' "$0" >&2
   exit 2
 }
 
@@ -40,8 +41,6 @@ start_app() {
     return 1
   fi
 }
-
-megabytes() { awk "BEGIN { printf \"%.1f MB\", $(wc -c <"$1") / 1000000 }"; }
 
 is_running() { docker compose ps --services --status running 2>/dev/null | grep -Fx "$1" >/dev/null; }
 
@@ -123,25 +122,40 @@ backup_settings() {
   fi
 }
 
-# The database's own image does the copy: it is already on this machine. Numeric owners, so
-# the home keeps the user its container runs as. Tar's exit 1 is a file that changed while it
-# was read, which a running Companion's home always has; any other is an archive not to keep.
+# Only the Companion's configuration: its pairing, the agents' credentials, the variables and
+# the harnesses' sign-ins and settings. Working folders and harness sessions are left out.
+# Tar fails on a named path that is missing, so only what exists is named. The folders above
+# the files go in as entries of their own, so a restore into a new volume gives them back to
+# the Companion's user rather than to root. Numeric owners keep that user's id. Tar's exit 1
+# is a file that changed while it was read; any other is an archive not to keep.
 backup_companion() {
   if ! docker volume inspect "${project}_companion_home" >/dev/null 2>&1; then
     say "Included Companion: none on this server, so nothing was saved."
     return 0
   fi
   docker run --rm -v "${project}_companion_home:/home:ro" -v "$dir/$name:/out" \
-    -e "OWNER=$(id -u):$(id -g)" postgres:17 sh -c \
-    'umask 077; tar --numeric-owner --warning=no-file-ignored -czf /out/.companion-home.partial -C /home . || [ $? -eq 1 ] || exit 2; chown "$OWNER" /out/.companion-home.partial' ||
+    -e "OWNER=$(id -u):$(id -g)" postgres:17 sh -c '
+      umask 077
+      cd /home || exit 2
+      set -- --no-recursion .
+      for folder in .cabane .claude .codex; do
+        [ ! -d "$folder" ] || set -- "$@" "$folder"
+      done
+      for path in .cabane/config.json .cabane/credentials .cabane/credentials.json \
+        .cabane/secrets.json .claude/.credentials.json .claude.json .claude/settings.json \
+        .codex/auth.json .codex/config.toml; do
+        [ ! -e "$path" ] || set -- "$@" --recursion "$path"
+      done
+      tar --numeric-owner -czf /out/.companion-home.partial "$@" || [ $? -eq 1 ] || exit 2
+      chown "$OWNER" /out/.companion-home.partial' ||
     return 1
   mv "$dir/$name/.companion-home.partial" "$dir/$name/companion-home.tar.gz" || return 1
-  say "Included Companion: home saved ($(megabytes "$dir/$name/companion-home.tar.gz"))."
+  say "Included Companion: configuration saved."
 }
 
 cmd_backup() {
   only=""
-  to=backups
+  to=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --to)
@@ -154,6 +168,12 @@ cmd_backup() {
     esac
     shift
   done
+  # A copy of the files on the server's own disk is lost with it, so they go only where named.
+  if [ "$only" = files ] && [ -z "$to" ]; then
+    say "Files: not saved. They are backed up to a folder on another disk, named with --to: sh backup.sh backup files --to <folder>"
+    exit 1
+  fi
+  to=${to:-backups}
   read_project
   case "$only" in '' | database | files | keys) need_volumes ;; esac
   # One part asked for by name, with nothing of it on this server, is no backup at all.
@@ -175,7 +195,7 @@ cmd_backup() {
   fi
   # What this backup is taken to hold, written before any of it is saved: a part named here
   # and absent from the folder is lost, not left out.
-  for part in ${only:-database files keys settings companion}; do
+  for part in ${only:-database keys settings companion}; do
     case "$part" in
       settings) [ -f .env ] || continue ;;
       companion) docker volume inspect "${project}_companion_home" >/dev/null 2>&1 || continue ;;
@@ -189,7 +209,7 @@ cmd_backup() {
       status=0
       failed=$(tool deps backup "$name" ${only:+"$only"}) || status=$?
       # A command that stopped without naming a part saved none of what it was asked for.
-      if [ "$status" -ne 0 ] && [ -z "$failed" ]; then failed=${only:-database files keys}; fi
+      if [ "$status" -ne 0 ] && [ -z "$failed" ]; then failed=${only:-database keys}; fi
       for part in $failed; do missing="${missing:+$missing, }$part"; done
       ;;
   esac
@@ -199,11 +219,18 @@ cmd_backup() {
   case "$only" in
     '' | companion) backup_companion || missing="${missing:+$missing, }companion" ;;
   esac
+  if [ -z "$only" ]; then
+    say "Files: not in this backup. To back them up to another disk: sh backup.sh backup files --to <folder>"
+  fi
   if [ -n "$missing" ]; then
     say "The backup in $shown/$name is missing: $missing."
     exit 1
   fi
-  say "Backed up to $shown/$name. Keep a copy of the whole $shown folder on another machine."
+  if [ "$only" = files ]; then
+    say "Backed up to $shown/$name."
+  else
+    say "Backed up to $shown/$name. Keep a copy of the whole $shown folder on another machine."
+  fi
 }
 
 cmd_check() {
@@ -229,7 +256,7 @@ cmd_check() {
     elif [ "$part" = settings ]; then
       say "Settings: saved."
     else
-      say "Included Companion: home saved ($(megabytes "$dir/$name/companion-home.tar.gz"))."
+      say "Included Companion: configuration saved."
     fi
   done
   return "$status"
@@ -300,7 +327,7 @@ restore_companion() {
         tar --numeric-owner --same-permissions -xzf /in/home.tar.gz -C /home &&
         rm "$mark"' || extracted=$?
   case "$extracted" in
-    0) say "Included Companion: home put back." ;;
+    0) say "Included Companion: configuration put back." ;;
     3) say "Included Companion: it already has a home on this server, which was left as it is." ;;
     4)
       say "Included Companion: its home holds an unfinished restore from another backup, and was left as it is. Restore the Companion from that backup to finish it."

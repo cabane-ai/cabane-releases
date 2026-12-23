@@ -1,0 +1,101 @@
+0.6.325
+- From 0.6.324 or earlier: this upgrade is by hand. `upgrade.sh` comes with this release, so the release you are on doesn't have it yet. Start when no agent is working, and run each step in the release folder.
+
+  1. Take a backup of the database, the keys and the settings. Each command saves its part into a folder of its own in `backups`, named by the second it starts, so the commands pause between them. Each one's last line names its folder, such as `backups/20261223-140000`. Note the one the first command names: it holds the database. If a command fails, stop here.
+
+     ```sh
+     sh backup.sh backup database && sleep 1 &&
+     sh backup.sh backup keys && sleep 1 &&
+     sh backup.sh backup settings
+     ```
+
+     A plain `sh backup.sh` on 0.6.324 also copies every stored file into `backups/files`, on the server's own disk, which this upgrade doesn't need. On 0.6.322 or earlier, run `sh backup.sh` in place of these commands: that release's script takes no parts.
+
+  2. Download the new release into the folder. This replaces the Compose files and the scripts, and leaves `.env` and `backups` as they are.
+
+     ```sh
+     curl -fsSL https://github.com/cabane-ai/cabane-releases/releases/latest/download/cabane.tar.gz | tar -xz --strip-components=1
+     ```
+
+  3. Fetch the new images and start the new release. The application brings the database up to date as it starts. If `COMPANION_IMAGE` names an image you built, build it again on the new release as Custom image describes, and skip `docker compose pull`.
+
+     ```sh
+     docker compose pull
+     docker compose up -d
+     ```
+
+  The folder now holds `upgrade.sh`, and every later upgrade is `sh upgrade.sh`. See Upgrade Cabane.
+
+  `sh upgrade.sh rollback` can't go back from this upgrade, because it has no backup of its own from before it. To go back from 0.6.324, put that release's files back, then restore the database from the folder the first command in step 1 named. What was written in Cabane since that backup is set aside with the database in use, as Restore the database describes.
+
+  ```sh
+  curl -fsSL https://github.com/cabane-ai/cabane-releases/releases/download/v0.6.324/cabane.tar.gz | tar -xz --strip-components=1
+  docker compose pull
+  sh backup.sh restore backups/20261223-140000 database
+  docker compose up -d
+  ```
+
+  From 0.6.322 or earlier, the way back is the archive `sh backup.sh` made, restored by the `restore.sh` of the release it was taken on. To upgrade again after going back, follow this item from the start.
+
+- From 0.6.324, if you ran `sh backup.sh` there. `backups` holds a `files` folder, a copy of every stored file on the server's own disk. This release never adds to it, so it falls out of date. Once the new release is running, make the folder on another disk that you will name with `--to`, move `files` into it, and take the first backup of the files there. It copies only the files that are new since the copy.
+
+  ```sh
+  mkdir /mnt/backup/cabane && mv backups/files /mnt/backup/cabane/
+  sh backup.sh backup files --to /mnt/backup/cabane
+  ```
+
+  The backups taken on 0.6.324 still restore their database and keys. A check of one says its files are missing, because they are now in that folder. See Files.
+
+0.6.324
+- From 0.6.322 or earlier. A backup taken on 0.6.322 or earlier is a single archive, and this release can't restore it. Only the `restore.sh` of the release it was taken on can. The backup you take before the upgrade is one of these, so keep the folder of the release you are leaving, or download it again, for as long as that archive matters. Once the new release is running, take a new backup with `sh backup.sh`. See Back up and restore.
+- From 0.6.322 or earlier, with a page that reads conversations, tasks, boards, search, activity, people or agents. A page now reads these only through `query`. The older addresses a page could call for them are refused, so the parts of a page that still use them show nothing. Ask an agent to move the page to `query`, using Cabane's pages skill. A page that reads only its files is unchanged.
+
+0.6.322
+- From 0.6.321 or earlier, with a Codex agent on a Companion on another computer. GPT-6.3 Astra runs only on Companion 0.6.322 or later, and new Codex agents start on it. The included Companion is updated with the release, and a Companion with automatic updates on updates itself between turns. Update any other one with `cabane update` and start it again. Until then, an agent on GPT-6.3 Astra on that computer can't reply, and its notice says to update the Companion. Agents already on another model keep it. See Upgrade Cabane.
+
+0.6.321
+- From 0.6.318 or earlier, without a domain, if you open Cabane or connect a Companion from another computer at the server's address. The server's port now opens on the machine itself only, at `127.0.0.1`. Before you start the new release, set `PORT_BIND` in `.env` to the address the other computers use. You can also use `0.0.0.0` for every address the machine has, over plain HTTP, but only on a network you trust. If you leave it unset, those computers can no longer reach Cabane. On Docker Engine older than 28, a computer on the same local network can still reach a port opened on `127.0.0.1`. See Server settings.
+- From 0.6.318 or earlier, with an address in `PORT`, such as `PORT=127.0.0.1:8788`. Take the address out, leaving `PORT=8788`. If you leave it in, Docker Compose rejects the release's port setting and Cabane doesn't start. To open the port on one address only, put that address in `PORT_BIND`.
+
+0.6.318
+- From 0.6.308 or earlier, with a Companion on another computer. This release runs turns only on Companion 0.6.315 or later. The included Companion is updated with the release, and a Companion with automatic updates on updates itself between turns. Update any other one with `cabane update` and start it again. Until then its device shows Update required and its agents' turns don't run. See Upgrade Cabane.
+- From 0.6.308 or earlier, with `DOCS_INDEXABLE=true` in `.env`. The setting is gone, and the guides at `/docs` now tell search engines not to index them, as the rest of Cabane's pages do. A value left in `.env` is ignored, so remove the line. See Server settings.
+- From 0.6.308 or earlier, with a program or page that reads boards, tasks or tags. A board is named by `boardId` or `boardPrefix` alone: `boardSlug` is refused, and a board has no `name` or `slug` in what you send or get back. `tasks.list` needs exactly one board, and refuses `roomIds` and `roomSlugs`. Tags belong to a board: `tags.list` and `tags.create` take one, `tagNames` needs one, and over HTTP a board's tags are at `/tasks/boards/<id>/tags` in place of `/tasks/tags`. A task's supervisor and step owners must be agents in the board's room. A call that doesn't change is refused with a message saying what to send. See Operation reference.
+
+0.6.308
+- From 0.6.303 or earlier, with a container per turn and `TURN_PORTS_IDLE_MINUTES` set in `.env`. Rename it to `TURN_IDLE_MINUTES`. The release's Compose files ignore the old name, so a value left under it falls back to 30 minutes. The setting now covers the whole container, not only its ports: at `0`, every turn gets a new container. See Turn containers.
+- From 0.6.303 or earlier, if a room with a board has its own file or folder named `tasks`. Rename it before upgrading. The upgrade moves each task's description into a `tasks` folder in its room. If that name is taken, nothing is moved and Cabane answers every request with "Workspace migration in progress" until you go back to your previous release and rename it. To check, look in Files for `/rooms/<room>/tasks` in each room that has a board. Leave `/tasks` alone: that folder at the top of the workspace's files is where Cabane keeps task descriptions until this release, and it doesn't count.
+- From 0.6.303 or earlier, if an app or script downloads the Cabane skill as a ZIP. `/api/skill/cabane.zip` no longer answers. Use `/api/skill/cabane` for the skill alone, or `/api/plugin/cabane.zip` for the plugin. See MCP server.
+
+0.6.303
+Nothing to do.
+
+0.6.298
+- From 0.6.277 or earlier, with the built-in Companion turned off or your own Companion image. The release's Compose files ignore `BUILT_IN_RUNNER` and `RUNNER_IMAGE`. In `.env`, rename `BUILT_IN_RUNNER` to `BUILT_IN_COMPANION` and `RUNNER_IMAGE` to `COMPANION_IMAGE` before you start the new release. Left as they are, the built-in Companion comes back and your own image is replaced by the standard one. See Upgrade Cabane.
+- From Companion 0.6.277 or earlier, on any computer. This applies to devices connected to any Cabane. Replace the old `cabane-companion` command with `cabane` in scripts. If you set the `CABANE_RUNNER` environment variable, rename it to `CABANE_TURNS`. If `~/.cabane/config.json` has a `runner` block, rename it to `turns`. Either old setting stops the Companion from starting.
+- From 0.6.277 or earlier: connect your harnesses once. Agents can reply only through a harness that has been connected. Once the built-in Companion is running, run `docker compose exec companion cabane connect` from the release folder. On a Companion installed on a computer, run `cabane connect` under the account that runs it. It connects each harness with its existing sign-in, including keys in the Companion's secrets file. See Connect additional devices for other installations, or if a check fails.
+- From 0.6.277 or earlier, with programs that read links from messages. In `conversations.listMessages`, replace `edges: true` with `includeLinks: true`. For HTTP message and transcript requests, change `includeEdges=true` to `includeLinks=true`. See Operation reference.
+
+0.6.277
+- From 0.6.274 or earlier, with a container per turn. Install Docker Engine 28 or newer, and check that `docker version` shows it under Server. Use the new release's `compose.turns.yaml` or `compose.companion.yaml`: an older gateway configuration stops turns from starting. Check any custom Squid rules against the network settings. They govern proxy requests only. `MACHINE_ADDRESSES` blocks the listed addresses on every port of the closed network.
+- From 0.6.274 or earlier, with programs that call `describe`. For an exact operation name, read `operation.description` in place of `operations[0].doc` and `operation.types` in place of `operations[0].closure`. If a result field names a type whose definition you need, send that name to `describe` and read the definition under `type`. See Requests and responses.
+
+0.6.274
+- From 0.6.265 or earlier, with rootless Docker. Set `MACHINE_ADDRESSES` in `.env` before restarting. Turns can't start until you list the addresses other machines use to reach this one.
+- From 0.6.265 or earlier, with Docker Desktop on a Mac and a container per turn. Add the Mac's public IPv4 and global IPv6 addresses to `MACHINE_ADDRESSES` in `.env`. See Docker Desktop on a Mac.
+- From 0.6.265 or earlier, with published turn ports. The range now binds to IPv4 loopback. On Docker Engine 28 or newer, only this machine can open it by default. On an older Engine, another machine on the same network segment can still reach it: upgrade Docker, or block the range in the host firewall if it must stay private. If people open those ports from other machines, set `TURN_PORTS_BIND` to an IPv4 address on this machine that they can reach, or `0.0.0.0` for all IPv4 interfaces. Include `compose.ports.yaml` in `COMPOSE_FILE`, even if you passed it with `-f` before. Give IPv6 users an IPv4 address or name through `TURN_PORTS_HOST`, or put an IPv6-capable proxy in front. See Ports a person can open.
+
+0.6.265
+- From 0.6.263, with your own Companion image. If you built a custom Companion image on 0.6.263, rebuild it on the new release's base before restarting. Do this at every upgrade. See Upgrade Cabane.
+
+0.6.263
+- From 0.6.252 or earlier, with MCP servers set on agents. Agents no longer have MCP servers of their own, and those set on agents are gone after the upgrade. Note each server's address or command first. Then set each one up again in Settings → Connections and add it to the rooms whose agents should use it. A key the server read from a device's `secrets.json` is now typed into the connection itself. See Connections.
+- From 0.6.252 or earlier, with the shared browser set up. The workspace's Browserbase key isn't carried over. Add it again as a secret that sets `BROWSERBASE_API_KEY` and `BROWSERBASE_PROJECT_ID`, then add that secret to each room that should have a browser. A room gets its saved logins back when it uses the same Browserbase project. See Share a browser with an agent.
+- From 0.6.252 or earlier, with values in `~/.cabane/grants.json`. A secret added to a room no longer unlocks values from `grants.json`, whatever Companion version the device runs. Move those values into a room secret, or into `~/.cabane/secrets.json` to share them across rooms on a device running Companion 0.6.253 or later. See Agent access.
+
+0.6.252
+- From 0.6.249, with a container per turn. In `.env`, rename `TURNS_AT_ONCE` to `MAX_CONCURRENT_TURNS` and `WAY_OUT_MEMORY_LIMIT` to `EGRESS_MEMORY_LIMIT`; the old names are ignored. Each conversation and agent now keeps its working folder in a `cabane-home-…` volume, so the first turn after the upgrade starts with an empty one. Push or copy out any work you need from the old `cabane-place-…` volumes first; they stay until you remove them. If you set the Docker executor configuration yourself, rename `wayOut` to `egress` and point it at the new egress container. Rename `turnsAtOnce` to `maxConcurrentTurns` wherever you set it. The Companion refuses the old keys. The release's Compose files make both changes for you.
+
+0.6.249
+Nothing to do. This is the first release: start from Quick start.
+

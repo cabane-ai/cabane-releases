@@ -1,6 +1,6 @@
-# Cabane 0.6.324, released from 746e807d3461c97ad1aaca4616b0a6f676d68e04. Cabane's images below are this
+# Cabane 0.6.325, released from 408175d798c46661dcd2ae5c4deda89c350fd258. Cabane's images below are this
 # release; `docker compose up -d` here pulls them. For the upgrade steps, see
-# https://cabane.ai/docs/upgrade-back-up-and-restore#upgrade
+# https://cabane.ai/docs/upgrade-cabane
 # COMPANION_IMAGE in .env names an image of your own, built on this release's
 # Companion image, in its place (https://cabane.ai/docs/decide-what-agents-can-reach#tools-for-agents).
 # A companion on its own machine, with each agent turn in a container of its
@@ -27,7 +27,7 @@ x-logging: &logging
 
 services:
   companion:
-    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.324}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.325}
     restart: unless-stopped
     mem_limit: ${COMPANION_MEMORY_LIMIT:-0}
     logging: *logging
@@ -46,7 +46,7 @@ services:
       MACHINE_ADDRESSES: ${MACHINE_ADDRESSES:-}
       CABANE_TURNS: >-
         {"executor":"docker","docker":{
-        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.324}",
+        "image":"${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.325}",
         "egress":"${COMPOSE_PROJECT_NAME:-cabane-companion}-egress-1",
         "network":"${TURN_NETWORK:-closed}",
         "memoryMb":"${TURN_MEMORY_MB:-4096}",
@@ -71,7 +71,7 @@ services:
   egress:
     # The companion's own image, which carries the OpenSSL build of Squid and
     # the lookup helper the egress proxy asks (./egress.sh, ./egress.conf).
-    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.324}
+    image: ${COMPANION_IMAGE:-ghcr.io/cabane-ai/cabane-companion:0.6.325}
     restart: unless-stopped
     mem_limit: ${EGRESS_MEMORY_LIMIT:-0}
     logging: *logging
